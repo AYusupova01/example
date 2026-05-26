@@ -1,0 +1,14 @@
+{% extends "catalog/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+<form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <table>
+        {{ form.as_table }}
+    </table>
+    <br>
+    <button type="submit" style="background-color: #00FA9A; padding: 10px; border: none;">Сохранить</button>
+    <a href="{% url 'product_list' %}">Отмена</a>
+</form>
+{% endblock %}

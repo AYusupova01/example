@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}Магазин обуви{% endblock %}</title>
+
+    <style>
+        body {
+            font-family: 'Times New Roman', serif;
+            margin: 0;
+            background: #fff;
+        }
+        .site-header {
+            background: #eee;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .site-nav {
+            background: #7FFF00;
+            padding: 10px 20px;
+        }
+        .site-nav a {
+            margin-right: 20px;
+            text-decoration: none;
+            color: black;
+        }
+        .product-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        .product-card {
+            border: 1px solid #ccc;
+            padding: 10px;
+            width: 200px;
+        }
+        .pagination {
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<header class="site-header">
+    <div class="logo-block">
+        <a href="{% url 'product_list' %}" class="brand-title">Магазин обуви</a>
+    </div>
+    <div class="user-info">
+        {% if user.is_authenticated %}
+            <span class="user-name">{{ user.full_name }}</span>
+            <span class="role-badge">{{ user.role.role_name }}</span>
+            <a href="{% url 'logout' %}" class="btn btn-outline">Выйти</a>
+        {% elif request.session.is_guest %}
+            <span class="user-name">Гость</span>
+            <a href="{% url 'logout' %}" class="btn btn-outline">← Войти</a>
+        {% endif %}
+    </div>
+</header>
+
+<nav class="site-nav">
+    <a href="{% url 'product_list' %}">Товары</a>
+    {% if user.is_authenticated %}
+        {% if user.role.role_name == 'Менеджер' or user.role.role_name == 'Администратор' %}
+            <a href="{% url 'order_list' %}">Заказы</a>
+        {% endif %}
+        {% if user.role.role_name == 'Администратор' %}
+            <a href="{% url 'product_add' %}">+ Товар</a>
+        {% endif %}
+    {% endif %}
+</nav>
+
+{% if messages %}
+    <div class="messages-block">
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<main class="main-content">
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+    © 2026 Магазин обуви
+</footer>
+
+</body>
+</html>

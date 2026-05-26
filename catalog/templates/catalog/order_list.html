@@ -1,0 +1,16 @@
+{% extends "catalog/base.html" %}
+{% block title %}Список заказов{% endblock %}
+{% block content %}
+<h1>Заказы</h1>
+<table border="1" cellpadding="10" cellspacing="0">
+    <tr><th>Номер</th><th>Клиент</th><th>Дата</th><th>Статус</th></tr>
+    {% for order in orders %}
+    <tr>
+        <td>{{ order.id }}</td>
+        <td>{{ order.user.full_name }}</td>
+        <td>{{ order.order_date }}</td>
+        <td>{{ order.status }}</td>
+    </tr>
+    {% endfor %}
+</table>
+{% endblock %}

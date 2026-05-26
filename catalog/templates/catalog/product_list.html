@@ -1,0 +1,67 @@
+{% extends "catalog/base.html" %}
+{% block title %}Список товаров{% endblock %}
+
+{% block content %}
+    <h1>Товары</h1>
+
+    {% if role == 'Менеджер' or role == 'Администратор' %}
+        <form method="get" class="filters">
+            <input type="text" name="search" placeholder="Поиск..." value="{{ search_query }}">
+            <select name="category">
+                <option value="">Все категории</option>
+                {% for cat in categories %}
+                    <option value="{{ cat.id }}" {% if filter_category == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
+                {% endfor %}
+            </select>
+            <select name="supplier">
+                <option value="">Все поставщики</option>
+                {% for sup in suppliers %}
+                    <option value="{{ sup.id }}" {% if filter_supplier == sup.id|stringformat:"s" %}selected{% endif %}>{{ sup.name }}</option>
+                {% endfor %}
+            </select>
+            <select name="sort">
+                <option value="name" {% if sort_by == 'name' %}selected{% endif %}>По названию</option>
+                <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>Цена ↑</option>
+                <option value="price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>Цена ↓</option>
+                <option value="discount" {% if sort_by == 'discount' %}selected{% endif %}>Скидка</option>
+            </select>
+            <button type="submit">Применить</button>
+        </form>
+    {% endif %}
+
+    {% if page_obj %}
+        <div class="product-list">
+            {% for product in page_obj %}
+                <div class="product-card">
+                    <h3>{{ product.name }}</h3>
+                    <p>Артикул: {{ product.article }}</p>
+                    <p>Цена: {{ product.price }} ₽</p>
+                    {% if product.discount %}
+                        <p>Скидка: {{ product.discount }}%</p>
+                    {% endif %}
+                    <p>Категория: {{ product.category.name|default:"—" }}</p>
+                    <!-- другие поля -->
+                </div>
+            {% empty %}
+                <p>Товары не найдены.</p>
+            {% endfor %}
+        </div>
+
+        <!-- Пагинация -->
+        <div class="pagination">
+            {% if page_obj.has_previous %}
+                <a href="?page=1">&laquo; первая</a>
+                <a href="?page={{ page_obj.previous_page_number }}">назад</a>
+            {% endif %}
+
+            <span>Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
+
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}">вперёд</a>
+                <a href="?page={{ page_obj.paginator.num_pages }}">последняя &raquo;</a>
+            {% endif %}
+        </div>
+    {% else %}
+        <p>Нет товаров для отображения.</p>
+    {% endif %}
+{% endblock %}
