@@ -1,67 +1,109 @@
 {% extends "catalog/base.html" %}
-{% block title %}Список товаров{% endblock %}
+{% load catalog_tags %}
+
+{% block title %}{{ title }}{% endblock %}
 
 {% block content %}
-    <h1>Товары</h1>
+<h1>Товары</h1>
 
-    {% if role == 'Менеджер' or role == 'Администратор' %}
-        <form method="get" class="filters">
-            <input type="text" name="search" placeholder="Поиск..." value="{{ search_query }}">
-            <select name="category">
-                <option value="">Все категории</option>
-                {% for cat in categories %}
-                    <option value="{{ cat.id }}" {% if filter_category == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
-                {% endfor %}
-            </select>
-            <select name="supplier">
-                <option value="">Все поставщики</option>
-                {% for sup in suppliers %}
-                    <option value="{{ sup.id }}" {% if filter_supplier == sup.id|stringformat:"s" %}selected{% endif %}>{{ sup.name }}</option>
-                {% endfor %}
-            </select>
-            <select name="sort">
-                <option value="name" {% if sort_by == 'name' %}selected{% endif %}>По названию</option>
-                <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>Цена ↑</option>
-                <option value="price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>Цена ↓</option>
-                <option value="discount" {% if sort_by == 'discount' %}selected{% endif %}>Скидка</option>
-            </select>
-            <button type="submit">Применить</button>
-        </form>
-    {% endif %}
+{% if role == 'Менеджер' or role == 'Администратор' %}
+<form method="get" class="filters" id="filter-form" style="margin-bottom: 20px; display: flex; gap: 10px; flex-wrap: wrap;">
+    <input type="text" name="search" id="search-input" placeholder="Поиск по всем полям..." value="{{ search_query }}" style="padding: 8px; font-family: 'Times New Roman'; min-width: 250px;">
 
-    {% if page_obj %}
-        <div class="product-list">
-            {% for product in page_obj %}
-                <div class="product-card">
-                    <h3>{{ product.name }}</h3>
-                    <p>Артикул: {{ product.article }}</p>
-                    <p>Цена: {{ product.price }} ₽</p>
-                    {% if product.discount %}
-                        <p>Скидка: {{ product.discount }}%</p>
-                    {% endif %}
-                    <p>Категория: {{ product.category.name|default:"—" }}</p>
-                    <!-- другие поля -->
-                </div>
-            {% empty %}
-                <p>Товары не найдены.</p>
-            {% endfor %}
-        </div>
+    <select name="category" id="category-select" style="padding: 8px; font-family: 'Times New Roman';">
+        <option value="">Все категории</option>
+        {% for cat in categories %}
+            <option value="{{ cat.id }}" {% if filter_category == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.category_name }}</option>
+        {% endfor %}
+    </select>
 
-        <!-- Пагинация -->
-        <div class="pagination">
-            {% if page_obj.has_previous %}
-                <a href="?page=1">&laquo; первая</a>
-                <a href="?page={{ page_obj.previous_page_number }}">назад</a>
-            {% endif %}
+    <select name="supplier" id="supplier-select" style="padding: 8px; font-family: 'Times New Roman';">
+        <option value="">Все поставщики</option>
+        {% for sup in suppliers %}
+            <option value="{{ sup.id }}" {% if filter_supplier == sup.id|stringformat:"s" %}selected{% endif %}>{{ sup.supplier_name }}</option>
+        {% endfor %}
+    </select>
 
-            <span>Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
+    <select name="sort" id="sort-select" style="padding: 8px; font-family: 'Times New Roman';">
+        <option value="name" {% if sort_by == 'name' %}selected{% endif %}>По названию</option>
+        <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>Цена ↑</option>
+        <option value="price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>Цена ↓</option>
+        <option value="discount" {% if sort_by == 'discount' %}selected{% endif %}>Скидка</option>
+        <option value="quantity_asc" {% if sort_by == 'quantity_asc' %}selected{% endif %}>Количество на складе ↑</option>
+        <option value="quantity_desc" {% if sort_by == 'quantity_desc' %}selected{% endif %}>Количество на складе ↓</option>
+    </select>
+</form>
+{% endif %}
 
-            {% if page_obj.has_next %}
-                <a href="?page={{ page_obj.next_page_number }}">вперёд</a>
-                <a href="?page={{ page_obj.paginator.num_pages }}">последняя &raquo;</a>
-            {% endif %}
-        </div>
-    {% else %}
-        <p>Нет товаров для отображения.</p>
-    {% endif %}
+<div id="product-list-container">
+    {% include "catalog/_product_list_partial.html" %}
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const form = document.getElementById("filter-form");
+    const container = document.getElementById("product-list-container");
+
+    // Если зашел Гость или Клиент, формы нет — скрипт прекращает работу
+    if (!form) return;
+
+    const searchInput = document.getElementById("search-input");
+    const categorySelect = document.getElementById("category-select");
+    const supplierSelect = document.getElementById("supplier-select");
+    const sortSelect = document.getElementById("sort-select");
+
+    // Единая функция сбора параметров и отправки AJAX запроса
+    function updateProducts(page = 1) {
+        const search = searchInput.value;
+        const category = categorySelect.value;
+        const supplier = supplierSelect.value;
+        const sort = sortSelect.value;
+
+        // Формируем GET-параметры. Параметры совмещаются и не теряются!
+        const params = new URLSearchParams({
+            search: search,
+            category: category,
+            supplier: supplier,
+            sort: sort,
+            page: page,
+            ajax: 1 // Специальный маркер для вьюхи
+        });
+
+        // Синхронизируем адресную строку браузера для удобства пользователя (без перезагрузки страницы)
+        const urlForBrowser = window.location.pathname + '?' + params.toString().replace('&ajax=1', '');
+        window.history.pushState({ path: urlForBrowser }, '', urlForBrowser);
+
+        // Выполняем асинхронный фоновый запрос
+        fetch(window.location.pathname + '?' + params.toString())
+            .then(response => response.text())
+            .then(html => {
+                container.innerHTML = html; // Подменяем содержимое контейнера новым кодом
+                attachPaginationEvents();   // Привязываем AJAX-события на новые ссылки пагинации
+            })
+            .catch(error => console.error("Ошибка при обновлении списка товаров:", error));
+    }
+
+    // Слушаем ввод в реальном времени (input для текста, change для выпадающих списков)
+    searchInput.addEventListener("input", function() { updateProducts(1); });
+    categorySelect.addEventListener("change", function() { updateProducts(1); });
+    supplierSelect.addEventListener("change", function() { updateProducts(1); });
+    sortSelect.addEventListener("change", function() { updateProducts(1); });
+
+    // Функция перехвата стандартных кликов по страницам пагинации
+    function attachPaginationEvents() {
+        const paginationLinks = container.querySelectorAll(".pagination a");
+        paginationLinks.forEach(link => {
+            link.addEventListener("click", function(e) {
+                e.preventDefault(); // Запрещаем стандартную перезагрузку страницы
+                const urlParams = new URLSearchParams(this.search);
+                const page = urlParams.get("page") || 1;
+                updateProducts(page); // Загружаем нужную страницу по AJAX
+            });
+        });
+    }
+
+    // Первая инициализация при загрузке страницы
+    attachPaginationEvents();
+});
+</script>
 {% endblock %}

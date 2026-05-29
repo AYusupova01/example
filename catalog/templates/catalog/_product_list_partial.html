@@ -1,0 +1,61 @@
+{% load catalog_tags %}
+
+{% if page_obj %}
+<div class="product-list" style="display: flex; flex-wrap: wrap; gap: 20px;">
+    {% for product in page_obj %}
+    <div class="product-card {{ product|row_class }}" style="border: 1px solid #ccc; padding: 15px; width: 260px; box-sizing: border-box; border-radius: 8px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.1); background-color: white;">
+
+        <div style="flex-grow: 1;">
+            {% if product.image %}
+                <img src="{{ product.image.url }}" alt="{{ product.name }}" style="width: 100%; height: 160px; object-fit: contain; margin-bottom: 10px;">
+            {% else %}
+                <img src="/static/picture.png" alt="Изображение отсутствует" style="width: 100%; height: 160px; object-fit: contain; margin-bottom: 10px;">
+            {% endif %}
+
+            <h3 style="margin: 0 0 10px 0; font-size: 18px;">{{ product.name }}</h3>
+            <p style="margin: 5px 0;"><strong>Артикул:</strong> {{ product.article }}</p>
+
+            {% if product.discount and product.discount > 0 %}
+                <p style="margin: 5px 0;"><strong>Цена:</strong>
+                    <s style="color: red;">{{ product.price }} ₽</s>
+                    <span style="color: black; font-weight: bold; font-size: 1.1em; margin-left: 5px;">{{ product|discounted_price }} ₽</span>
+                </p>
+            {% else %}
+                <p style="margin: 5px 0;"><strong>Цена:</strong> {{ product.price }} ₽</p>
+            {% endif %}
+
+            <p style="margin: 5px 0;"><strong>Категория:</strong> {{ product.category.category_name|default:"—" }}</p>
+            <p style="margin: 5px 0;"><strong>Поставщик:</strong> {{ product.supplier.supplier_name|default:"—" }}</p>
+            <p style="margin: 5px 0;"><strong>Производитель:</strong> {{ product.manufacturer.manufacturer_name|default:"—" }}</p>
+
+            <p style="margin: 5px 0;"><strong>На складе:</strong> {{ product|stock_total }} шт.</p>
+        </div>
+
+        {% if role == 'Администратор' %}
+            <div style="margin-top: 15px; display: flex; flex-direction: column; gap: 8px;">
+                <a href="{% url 'product_edit' product.id %}" class="btn-action" style="padding: 8px; font-size: 14px; text-align: center; border-radius: 4px; display: block; width: 100%; box-sizing: border-box;">Редактировать</a>
+                <a href="{% url 'product_delete' product.id %}" style="padding: 8px; font-size: 14px; background-color: #ff4d4d; color: white; text-decoration: none; font-weight: bold; text-align: center; border-radius: 4px; display: block; width: 100%; box-sizing: border-box;">Удалить</a>
+            </div>
+        {% endif %}
+    </div>
+    {% empty %}
+        <p>Товары не найдены.</p>
+    {% endfor %}
+</div>
+
+<div class="pagination" style="margin-top: 20px; display: flex; gap: 10px; align-items: center;">
+    {% if page_obj.has_previous %}
+        <a href="?page=1" style="color: black; text-decoration: none; font-weight: bold;">&laquo; первая</a>
+        <a href="?page={{ page_obj.previous_page_number }}" style="color: black; text-decoration: none; font-weight: bold;">назад</a>
+    {% endif %}
+
+    <span>Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
+
+    {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}" style="color: black; text-decoration: none; font-weight: bold;">вперёд</a>
+        <a href="?page={{ page_obj.paginator.num_pages }}" style="color: black; text-decoration: none; font-weight: bold;">последняя &raquo;</a>
+    {% endif %}
+</div>
+{% else %}
+    <p>Нет товаров для отображения.</p>
+{% endif %}

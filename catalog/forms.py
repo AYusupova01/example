@@ -1,12 +1,25 @@
 from django import forms
 from .models import Product, Order
 
+
 class ProductForm(forms.ModelForm):
-    price = forms.IntegerField(
+    # Добавляем виртуальное поле количества (хранится в связанной таблице ProductStock)
+    quantity = forms.IntegerField(
         min_value=0,
-        label='Цена',
+        label='Количество на складе',
+        initial=0,
         widget=forms.NumberInput(attrs={'class': 'form-control'})
     )
+
+    # Переопределяем цену как DecimalField: разрешаем сотые доли, запрещаем отрицательные [cite: 54-58]
+    price = forms.DecimalField(
+        min_value=0,
+        decimal_places=2,
+        max_digits=10,
+        label='Цена',
+        widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'})
+    )
+
     discount = forms.IntegerField(
         min_value=0,
         max_value=100,
@@ -17,7 +30,9 @@ class ProductForm(forms.ModelForm):
 
     class Meta:
         model = Product
-        fields = ['article', 'name', 'unit', 'price', 'supplier', 'manufacturer', 'category', 'discount', 'description', 'image']
+        # Указываем поля формы. Порядок имеет значение. [cite: 66-68]
+        fields = ['image', 'name', 'category', 'description', 'manufacturer', 'supplier', 'price', 'unit', 'discount',
+                  'article']
         widgets = {
             'article': forms.TextInput(attrs={'class': 'form-control'}),
             'name': forms.TextInput(attrs={'class': 'form-control'}),
