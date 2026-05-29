@@ -1,5 +1,8 @@
+import os
+from PIL import Image
 from django.db import models
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
+from django.conf import settings
 
 
 class Role(models.Model):
@@ -75,16 +78,58 @@ class Product(models.Model):
     name = models.CharField(max_length=200, verbose_name='Наименование')
     unit = models.CharField(max_length=20, default='шт.', verbose_name='Единица измерения')
     price = models.DecimalField(max_digits=10, decimal_places=2, verbose_name='Цена')
-    supplier = models.ForeignKey(Supplier, on_delete=models.RESTRICT, verbose_name='Поставщик')
-    manufacturer = models.ForeignKey(Manufacturer, on_delete=models.RESTRICT, verbose_name='Производитель')
-    category = models.ForeignKey(Category, on_delete=models.RESTRICT, verbose_name='Категория')
-    discount = models.DecimalField(max_digits=5, decimal_places=2, default=0, verbose_name='Скидка (%)')
+    supplier = models.ForeignKey('Supplier', on_delete=models.RESTRICT, verbose_name='Поставщик')
+    manufacturer = models.ForeignKey('Manufacturer', on_delete=models.RESTRICT, verbose_name='Производитель')
+    category = models.ForeignKey('Category', on_delete=models.RESTRICT, verbose_name='Категория')
+    discount = models.DecimalField(max_digits=5, decimal_places=2, default=0, verbose_name='Скидка (%)') 
     description = models.TextField(blank=True, null=True, verbose_name='Описание')
+    
+    # Поле изображения [cite: 40]
     image = models.ImageField(upload_to='products/', blank=True, null=True, verbose_name='Фото')
+    
+    class Meta: 
+        db_table = 'products'
+        
+    def __str__(self): 
+        return f'{self.name} ({self.article})'
 
-    class Meta: db_table = 'products'
+    # Переопределение метода сохранения
+    def save(self, *args, **kwargs):
+        # 1. Удаление старого фото при его замене
+        try:
+            # Получаем текущий объект из базы данных (до сохранения новых данных)
+            this = Product.objects.get(id=self.id)
+            # Если фото было, и теперь оно другое (или удалено)
+            if this.image and this.image != self.image:
+                if os.path.isfile(this.image.path):
+                    os.remove(this.image.path) # Физически удаляем файл
+        except Product.DoesNotExist:
+            pass # Это добавление нового товара, старого фото еще нет
 
-    def __str__(self): return f'{self.name} ({self.article})'
+        # Сначала вызываем оригинальный метод save(), чтобы файл сохранился на диск
+        super().save(*args, **kwargs)
+
+        # 2. Обрезка сохраненного изображения до нужных размеров
+        if self.image and os.path.exists(self.image.path):
+            img = Image.open(self.image.path)
+            target_size = (300, 200)
+            
+            # Если размер не совпадает с требуемым — меняем его
+            if img.size != target_size:
+                # Изменяем размер (используем LANCZOS для сохранения качества)
+                img = img.resize(target_size, Image.Resampling.LANCZOS)
+                # Перезаписываем файл
+                img.save(self.image.path)
+
+    # Переопределение метода удаления
+    def delete(self, *args, **kwargs):
+        # Сохраняем путь к файлу перед удалением объекта из БД
+        if self.image and os.path.isfile(self.image.path):
+            os.remove(self.image.path)
+            
+        # Удаляем саму запись из базы данных
+        super().delete(*args, **kwargs)
+
 
 
 class Size(models.Model):

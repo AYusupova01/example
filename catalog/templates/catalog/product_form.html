@@ -1,14 +1,111 @@
 {% extends "catalog/base.html" %}
 {% block title %}{{ title }}{% endblock %}
+
 {% block content %}
 <h1>{{ title }}</h1>
-<form method="post" enctype="multipart/form-data">
+
+<div id="error-container" style="color: #ff4d4d; margin-bottom: 15px; font-weight: bold; background: #ffe6e6; padding: 10px; display: none; border: 1px solid #ff4d4d;"></div>
+
+<form method="post" enctype="multipart/form-data" id="product-form" style="max-width: 600px; background: #f9f9f9; padding: 20px; border-radius: 8px; border: 1px solid #ccc;">
     {% csrf_token %}
-    <table>
+    
+    <div style="margin-bottom: 15px;">
+        <label style="font-weight: bold;">ID товара:</label><br>
+        {% if is_edit %}
+            <input type="text" value="{{ product.id }}" readonly class="form-control" style="background-color: #e9ecef; cursor: not-allowed; width: 100%; padding: 8px; border: 1px solid #ccc;">
+        {% else %}
+            <input type="hidden" name="dummy_id" value="{{ next_id }}">
+            <span style="color: #666; font-style: italic;">Будет присвоен автоматически (ожидается ID: {{ next_id }})</span>
+        {% endif %}
+    </div>
+
+    <div style="margin-bottom: 15px;">
+        <label style="font-weight: bold;">Фотография товара:</label><br>
+        {% if product.image %}
+            <img src="{{ product.image.url }}" alt="Фото товара" style="width: 300px; height: 200px; object-fit: contain; border: 1px solid #ccc; background: #fff; margin-bottom: 10px;">
+        {% else %}
+            <img src="/static/picture.png" alt="Заглушка" style="width: 300px; height: 200px; object-fit: contain; border: 1px solid #ccc; background: #fff; margin-bottom: 10px;">
+        {% endif %}
+    </div>
+
+    <table style="width: 100%; border-collapse: separate; border-spacing: 0 10px;">
         {{ form.as_table }}
     </table>
-    <br>
-    <button type="submit" style="background-color: #00FA9A; padding: 10px; border: none;">Сохранить</button>
-    <a href="{% url 'product_list' %}">Отмена</a>
+    
+    <div style="margin-top: 20px;">
+        <button type="submit" class="btn-action">Сохранить данные</button>
+        <a href="{% url 'product_list' %}" style="margin-left: 15px; color: #555; text-decoration: underline;">Отмена</a>
+    </div>
 </form>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    // 1. БЛОКИРОВКА МНОЖЕСТВЕННЫХ ОКОН
+    const isEditPage = "{{ is_edit }}" === "True";
+    const productId = "{{ product.id|default:'' }}";
+    const lockKey = "editing_product_lock";
+
+    if (isEditPage) {
+        const currentLock = localStorage.getItem(lockKey);
+        
+        // Если замок висит и это не текущий товар — блокируем!
+        if (currentLock && currentLock !== productId) {
+            alert("⚠️ Внимание!\nВы уже редактируете другой товар в соседней вкладке браузера.\nЧтобы избежать потери данных, завершите редактирование там.");
+            window.location.href = "{% url 'product_list' %}"; 
+            return;
+        }
+        
+        // Вешаем замок
+        localStorage.setItem(lockKey, productId);
+
+        // При закрытии окна, обновлении страницы — снимаем замок
+        window.addEventListener("beforeunload", function() {
+            localStorage.removeItem(lockKey);
+        });
+        
+        // При нажатии кнопки "Отмена" также снимаем замок
+        document.querySelector("a[href='{% url 'product_list' %}']").addEventListener("click", function() {
+            localStorage.removeItem(lockKey);
+        });
+    }
+
+    // 2. ДОПОЛНИТЕЛЬНАЯ КЛИЕНТСКАЯ ВАЛИДАЦИЯ (с полезными сообщениями об ошибках)
+    const form = document.getElementById("product-form");
+    const errorContainer = document.getElementById("error-container");
+
+    form.addEventListener("submit", function(event) {
+        let errors = [];
+        const priceInput = document.querySelector("input[name='price']");
+        const quantityInput = document.querySelector("input[name='quantity']");
+        
+        // Получаем числа, заменяя запятую на точку (для парсинга JS)
+        const price = parseFloat(priceInput.value.replace(',', '.'));
+        const quantity = parseInt(quantityInput.value);
+        
+        if (price < 0) {
+            errors.push("Цена не может быть отрицательной.");
+            priceInput.style.border = "2px solid red";
+        } else {
+            priceInput.style.border = "1px solid #ccc";
+        }
+
+        if (quantity < 0) {
+            errors.push("Количество на складе не может быть отрицательным.");
+            quantityInput.style.border = "2px solid red";
+        } else {
+            quantityInput.style.border = "1px solid #ccc";
+        }
+        
+        if (errors.length > 0) {
+            event.preventDefault(); // Запрещаем отправку на сервер
+            errorContainer.style.display = "block";
+            errorContainer.innerHTML = "Обнаружены ошибки ввода:<br> - " + errors.join("<br> - ") + "<br><br><span style='color:black; font-weight:normal;'>Пожалуйста, исправьте значения в подсвеченных полях и повторите попытку.</span>";
+            window.scrollTo(0, 0); // Прокручиваем наверх к ошибке
+        } else {
+            // Если все хорошо, разрешаем отправку и снимаем замок вкладки
+            localStorage.removeItem(lockKey);
+        }
+    });
+});
+</script>
 {% endblock %}

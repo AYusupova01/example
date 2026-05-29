@@ -1,11 +1,38 @@
 {% extends "catalog/base.html" %}
 {% block title %}{{ title }}{% endblock %}
+
 {% block content %}
-<h1>Удаление товара</h1>
-<p>Вы уверены, что хотите удалить товар "<strong>{{ product.name }}</strong>"?</p>
-<form method="post">
-    {% csrf_token %}
-    <button type="submit" style="background-color: #ff4d4d; color: white; padding: 10px; border: none;">Да, удалить</button>
-    <a href="{% url 'product_list' %}">Отмена</a>
-</form>
+<div style="max-width: 550px; margin: 40px auto; border: 2px solid {% if is_in_orders %}#ff4d4d{% else %}#ffcc00{% endif %}; border-radius: 8px; padding: 20px; background-color: #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.1); text-align: center;">
+    
+    {% if is_in_orders %}
+        <h2 style="color: #ff4d4d; margin-top: 0;"> Ошибка: Удаление запрещено</h2>
+        <p style="font-size: 16px;">Вы пытаетесь удалить товар <strong>"{{ product.name }}"</strong>.</p>
+        
+        <div style="text-align: left; background: #ffe6e6; padding: 15px; border-radius: 4px; border-left: 5px solid #ff4d4d; margin-top: 20px;">
+            <p style="margin-top: 0;"><strong>Причина ошибки:</strong> Данный товар фигурирует в активных или завершенных заказах. Его удаление нарушит ссылочную целостность базы данных (историю заказов).</p>
+            <p style="margin-bottom: 0;"><strong>Порядок действий для исправления:</strong><br>
+            1. Нажмите кнопку "Отмена" ниже.<br>
+            2. Найдите товар в списке и нажмите "Редактировать".<br>
+            3. Установите поле "Количество на складе" в значение <strong>0</strong>.<br>
+            Товар останется в истории, но клиенты больше не смогут его заказать.</p>
+        </div>
+        
+        <a href="{% url 'product_list' %}" style="display: inline-block; margin-top: 20px; padding: 10px 20px; background-color: #eee; color: black; text-decoration: none; border-radius: 4px; border: 1px solid #ccc; font-weight: bold;">← Отмена и возврат к списку</a>
+    
+    {% else %}
+        <h2 style="color: #e6b800; margin-top: 0;"> Предупреждение о неотвратимой операции</h2>
+        <p style="font-size: 16px;">Вы уверены, что хотите удалить товар <br><strong>"{{ product.name }}"</strong>?</p>
+        
+        <div style="text-align: left; background: #fff8cc; padding: 15px; border-radius: 4px; border-left: 5px solid #ffcc00; margin-top: 20px; color: #666;">
+            <strong>Внимание!</strong> Это действие необратимо. Запись будет навсегда стерта из базы данных, а прикрепленный файл изображения будет физически удален с сервера. Восстановление данных будет невозможно.
+        </div>
+        
+        <form method="post" style="margin-top: 25px;">
+            {% csrf_token %}
+            <button type="submit" style="background-color: #ff4d4d; color: white; padding: 10px 20px; border: none; font-weight: bold; cursor: pointer; border-radius: 4px; font-family: 'Times New Roman', serif;">Да, я понимаю, удалить навсегда</button>
+            <a href="{% url 'product_list' %}" style="display: inline-block; margin-left: 10px; padding: 10px 20px; background-color: #eee; color: black; text-decoration: none; border-radius: 4px; border: 1px solid #ccc; font-family: 'Times New Roman', serif;">Отмена</a>
+        </form>
+    {% endif %}
+
+</div>
 {% endblock %}

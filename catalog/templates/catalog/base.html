@@ -3,88 +3,230 @@
 <head>
     <meta charset="UTF-8">
     <title>{% block title %}Магазин обуви{% endblock %}</title>
-
+    
     <style>
+        /* Устанавливаем шрифт для всего приложения  */
         body {
             font-family: 'Times New Roman', serif;
             margin: 0;
-            background: #fff;
+            padding: 0;
+            background-color: #FFFFFF; /* Основной фон — белый  */
+            color: #333333;
         }
+
+        /* Шапка сайта */
         .site-header {
-            background: #eee;
-            padding: 10px 20px;
+            background-color: #EEEEEE;
+            padding: 15px 20px;
             display: flex;
             justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #cccccc;
         }
+
+        /* Блок логотипа без искажения пропорций [cite: 412, 413] */
+        .logo-block {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .logo-image {
+            height: 50px; /* Фиксированная высота, ширина подстроится автоматически */
+            object-fit: contain; /* Защита от искажения пропорций  */
+        }
+        .brand-title {
+            font-size: 24px;
+            font-weight: bold;
+            text-decoration: none;
+            color: #333333;
+        }
+
+        /* Панель навигации */
         .site-nav {
-            background: #7FFF00;
+            background-color: #7FFF00; /* Дополнительный фон  */
             padding: 10px 20px;
+            display: flex;
+            gap: 20px;
+            align-items: center;
         }
         .site-nav a {
-            margin-right: 20px;
             text-decoration: none;
-            color: black;
+            color: #000000;
+            font-weight: bold;
+            font-size: 16px;
         }
-        .product-list {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 20px;
+        .site-nav a:hover {
+            text-decoration: underline;
         }
-        .product-card {
-            border: 1px solid #ccc;
-            padding: 10px;
-            width: 200px;
+
+        /* Универсальная кнопка Назад */
+        .btn-back {
+            background-color: transparent;
+            border: 1px solid #333333;
+            padding: 5px 10px;
+            cursor: pointer;
+            font-family: 'Times New Roman', serif;
+            font-size: 14px;
+            font-weight: bold;
         }
-        .pagination {
-            margin-top: 20px;
+        .btn-back:hover {
+            background-color: rgba(0,0,0,0.05);
+        }
+
+        /* Контентная область */
+        .main-content {
+            padding: 20px;
+            min-height: 70px;
+            height: calc(100vh - 236px);
+        }
+
+        /* Кнопки целевого действия (Акцентирование внимания)  */
+        .btn-action {
+            background-color: #00FA9A; /* Цвет акцента  */
+            color: #000000;
+            border: none;
+            padding: 10px 15px;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: 'Times New Roman', serif;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn-action:hover {
+            opacity: 0.9;
+        }
+
+        /* Стили для строк товаров (используются в тегах) */
+        .row-big-discount {
+            background-color: #2E8B57 !important; /* Цвет для скидки > 15%  */
+            color: #FFFFFF;
+        }
+        .row-out-of-stock {
+            background-color: #E0FFFF;
+            opacity: 0.6;
+        }
+
+        /* Блок информационных сообщений */
+        .messages-block {
+            margin: 10px 20px;
+        }
+        .alert {
+            padding: 12px;
+            margin-bottom: 10px;
+            border-left: 5px solid;
+            font-weight: bold;
+        }
+        .alert-success { background-color: #D4EDDA; color: #155724; border-color: #C3E6CB; }
+        .alert-error { background-color: #F8D7DA; color: #721C24; border-color: #F5C6CB; }
+        .alert-warning { background-color: #FFF3CD; color: #856404; border-color: #FFEBAA; }
+
+        /* Подвал */
+        .site-footer {
+            background-color: #EEEEEE;
+            text-align: center;
+            padding: 15px;
+            font-size: 14px;
+            border-top: 1px solid #cccccc;
+            margin-top: 40px;
         }
     </style>
 </head>
 <body>
 
-<header class="site-header">
-    <div class="logo-block">
-        <a href="{% url 'product_list' %}" class="brand-title">Магазин обуви</a>
-    </div>
-    <div class="user-info">
+    <header class="site-header">
+        <div class="logo-block">
+            <img src="/static/logo.png" alt="Логотип" class="logo-image" onerror="this.style.display='none'">
+            <a href="{% url 'product_list' %}" class="brand-title">Магазин обуви</a>
+        </div>
+        
+        <div class="user-info">
+            {% if user.is_authenticated %}
+                <span class="user-name"><strong>{{ user.full_name }}</strong></span>
+                <span class="role-badge">({{ user.role.role_name }})</span>
+                <a href="{% url 'logout' %}" style="margin-left: 10px;">Выйти</a>
+            {% elif request.session.is_guest %}
+                <span class="user-name">Гость</span>
+                <a href="{% url 'logout' %}" style="margin-left: 10px;">← Войти</a>
+            {% endif %}
+        </div>
+    </header>
+
+    <nav class="site-nav">
+        <button class="btn-back" onclick="window.history.back();">← Назад</button>
+        
+        <a href="{% url 'product_list' %}">Товары</a>
+        
         {% if user.is_authenticated %}
-            <span class="user-name">{{ user.full_name }}</span>
-            <span class="role-badge">{{ user.role.role_name }}</span>
-            <a href="{% url 'logout' %}" class="btn btn-outline">Выйти</a>
-        {% elif request.session.is_guest %}
-            <span class="user-name">Гость</span>
-            <a href="{% url 'logout' %}" class="btn btn-outline">← Войти</a>
+            {% if user.role.role_name == 'Менеджер' or user.role.role_name == 'Администратор' %}
+                <a href="{% url 'order_list' %}">Заказы</a>
+            {% endif %}
+            {% if user.role.role_name == 'Администратор' %}
+                <a href="{% url 'product_add' %}">+ Добавить товар</a>
+            {% endif %}
         {% endif %}
-    </div>
-</header>
+    </nav>
 
-<nav class="site-nav">
-    <a href="{% url 'product_list' %}">Товары</a>
-    {% if user.is_authenticated %}
-        {% if user.role.role_name == 'Менеджер' or user.role.role_name == 'Администратор' %}
-            <a href="{% url 'order_list' %}">Заказы</a>
-        {% endif %}
-        {% if user.role.role_name == 'Администратор' %}
-            <a href="{% url 'product_add' %}">+ Товар</a>
-        {% endif %}
+    {% if messages %}
+        <div class="messages-block">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        </div>
     {% endif %}
-</nav>
 
-{% if messages %}
-    <div class="messages-block">
-        {% for message in messages %}
-            <div class="alert alert-{{ message.tags }}">{{ message }}</div>
-        {% endfor %}
-    </div>
-{% endif %}
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
 
-<main class="main-content">
-    {% block content %}{% endblock %}
-</main>
+    <footer class="site-footer">
+        © 2026 Магазин обуви [cite: 335]
+    </footer>
+    <dialog id="message-modal" style="border: none; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.3); padding: 25px; max-width: 450px; text-align: center; font-family: 'Times New Roman', serif;">
+    <h2 id="modal-title" style="margin-top: 0; font-size: 24px;"></h2>
+    <p id="modal-text" style="font-size: 16px; margin-bottom: 25px; line-height: 1.5;"></p>
+    <button onclick="document.getElementById('message-modal').close()" style="padding: 10px 25px; background-color: #00FA9A; color: black; border: 1px solid #ccc; font-weight: bold; cursor: pointer; font-family: 'Times New Roman', serif; border-radius: 4px;">Понятно</button>
+</dialog>
 
-<footer class="site-footer">
-    © 2026 Магазин обуви
-</footer>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    // Ищем все системные сообщения Django, отрендеренные на странице
+    const messages = document.querySelectorAll(".alert");
+    
+    if (messages.length > 0) {
+        const modal = document.getElementById('message-modal');
+        const title = document.getElementById('modal-title');
+        const text = document.getElementById('modal-text');
+        
+        // Берем самое важное (последнее) сообщение для показа
+        const lastMessage = messages[messages.length - 1];
+        const msgText = lastMessage.innerText;
+        
+        // Настраиваем пиктограммы и цвета заголовка в зависимости от типа исключения
+        if (lastMessage.classList.contains("alert-success")) {
+            title.innerHTML = " Успешное действие";
+            title.style.color = "#2E8B57";
+        } else if (lastMessage.classList.contains("alert-error")) {
+            title.innerHTML = " Системная ошибка";
+            title.style.color = "#ff4d4d";
+        } else if (lastMessage.classList.contains("alert-warning")) {
+            title.innerHTML = " Предупреждение";
+            title.style.color = "#e6b800";
+        } else {
+            title.innerHTML = "ℹ Информация";
+            title.style.color = "#333333";
+        }
+        
+        text.innerHTML = msgText;
+        
+        // Скрываем скучный стандартный блок сообщений Django
+        const block = document.querySelector(".messages-block");
+        if(block) block.style.display = "none";
+        
+        // Показываем красивое модальное окно поверх экрана
+        modal.showModal();
+    }
+});
+</script>
 
 </body>
 </html>

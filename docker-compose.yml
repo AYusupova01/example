@@ -1,0 +1,22 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: shoe_shop_postgres
+    restart: always
+    environment:
+      # Разворачиваем базу данных с именем, пользователем и паролем из настроек Django
+      POSTGRES_DB: shoe_shop
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      # Монтируем ваш SQL-скрипт в папку автоинициализации контейнера
+      - ./shop.sql:/docker-entrypoint-initdb.d/shop.sql
+      # Сохраняем данные базы на вашем диске, чтобы они не пропадали при перезапуске
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
