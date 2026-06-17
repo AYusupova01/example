@@ -1,16 +1,30 @@
 {% extends "catalog/base.html" %}
 {% block title %}Список заказов{% endblock %}
 {% block content %}
-<h1>Заказы</h1>
-<table border="1" cellpadding="10" cellspacing="0">
-    <tr><th>Номер</th><th>Клиент</th><th>Дата</th><th>Статус</th></tr>
+<h1>{% if is_staff_view %}Все заказы{% else %}Мои заказы{% endif %}</h1>
+
+{% if orders %}
+<table border="1" cellpadding="10" cellspacing="0" style="border-collapse: collapse; width: 100%; max-width: 900px;">
+    <tr style="background-color: #EEEEEE;">
+        <th>Номер</th>
+        {% if is_staff_view %}<th>Клиент</th>{% endif %}
+        <th>Дата</th>
+        <th>Пункт выдачи</th>
+        <th>Статус</th>
+        <th></th>
+    </tr>
     {% for order in orders %}
     <tr>
         <td>{{ order.id }}</td>
-        <td>{{ order.user.full_name }}</td>
+        {% if is_staff_view %}<td>{{ order.user.full_name }}</td>{% endif %}
         <td>{{ order.order_date }}</td>
+        <td>{{ order.point }}</td>
         <td>{{ order.status }}</td>
+        <td><a href="{% url 'order_detail' order.id %}" style="font-weight: bold;">Открыть →</a></td>
     </tr>
     {% endfor %}
 </table>
+{% else %}
+<p>Заказов пока нет.</p>
+{% endif %}
 {% endblock %}

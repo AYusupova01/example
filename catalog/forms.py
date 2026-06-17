@@ -1,5 +1,5 @@
 from django import forms
-from .models import Product, Order
+from .models import Product, Order, PickupPoint
 
 class ProductForm(forms.ModelForm):
     # Добавляем виртуальное поле количества (хранится в связанной таблице ProductStock)
@@ -55,3 +55,13 @@ class OrderForm(forms.ModelForm):
             'pickup_code': forms.TextInput(attrs={'class': 'form-control'}),
             'status': forms.Select(attrs={'class': 'form-select'}),
         }
+
+
+class CheckoutForm(forms.Form):
+    """Оформление заказа клиентом: выбор пункта выдачи."""
+    point = forms.ModelChoiceField(
+        queryset=PickupPoint.objects.all(),
+        label='Пункт выдачи',
+        empty_label='— выберите пункт выдачи —',
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )

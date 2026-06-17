@@ -19,6 +19,14 @@ def discounted_price(product):
 
 
 @register.filter
+def effective_price(product):
+    """Цена с учётом скидки, но никогда не None — для денежных расчётов"""
+    if product.discount and product.discount > 0:
+        return round(product.price * (Decimal('1') - product.discount / Decimal('100')), 2)
+    return product.price
+
+
+@register.filter
 def row_class(product):
     """CSS-класс строки в зависимости от скидки и остатков"""
     total = sum(s.quantity for s in product.stock_entries.all())

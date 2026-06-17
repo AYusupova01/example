@@ -160,6 +160,10 @@
             {% if user.role.role_name == 'Менеджер' or user.role.role_name == 'Администратор' %}
                 <a href="{% url 'order_list' %}">Заказы</a>
             {% endif %}
+            {% if user.role.role_name == 'Авторизованный клиент' %}
+                <a href="{% url 'cart_view' %}">Корзина</a>
+                <a href="{% url 'order_list' %}">Мои заказы</a>
+            {% endif %}
             {% if user.role.role_name == 'Администратор' %}
                 <a href="{% url 'product_add' %}">+ Добавить товар</a>
             {% endif %}

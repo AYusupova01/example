@@ -36,6 +36,23 @@
                 <a href="{% url 'product_edit' product.id %}" class="btn-action" style="padding: 8px; font-size: 14px; text-align: center; border-radius: 4px; display: block; width: 100%; box-sizing: border-box;">Редактировать</a>
                 <a href="{% url 'product_delete' product.id %}" style="padding: 8px; font-size: 14px; background-color: #ff4d4d; color: white; text-decoration: none; font-weight: bold; text-align: center; border-radius: 4px; display: block; width: 100%; box-sizing: border-box;">Удалить</a>
             </div>
+        {% elif role == 'Авторизованный клиент' %}
+            {% if product|stock_total > 0 %}
+                <form method="post" action="{% url 'cart_add' product.id %}" style="margin-top: 15px; display: flex; flex-direction: column; gap: 8px;">
+                    {% csrf_token %}
+                    <select name="size_id" required style="padding: 6px; border: 1px solid #ccc; border-radius: 4px;">
+                        {% for s in product.stock_entries.all %}
+                            {% if s.quantity > 0 %}
+                                <option value="{{ s.size_id }}">Размер {{ s.size.size_value }} (в наличии {{ s.quantity }})</option>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+                    <input type="number" name="quantity" value="1" min="1" style="padding: 6px; border: 1px solid #ccc; border-radius: 4px;">
+                    <button type="submit" class="btn-action" style="padding: 8px; font-size: 14px; border-radius: 4px;">В корзину</button>
+                </form>
+            {% else %}
+                <p style="margin-top: 15px; color: #ff4d4d; font-weight: bold; text-align: center;">Нет в наличии</p>
+            {% endif %}
         {% endif %}
     </div>
     {% empty %}
